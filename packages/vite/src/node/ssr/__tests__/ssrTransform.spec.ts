@@ -1610,6 +1610,18 @@ test('combine mappings', async () => {
   }
 })
 
+test('duplicate import binding surfaces a semantic parse error', async () => {
+  // Node throws `SyntaxError: Identifier 'join' has already been declared`
+  // for this module. ssrTransform must reject it too, instead of silently
+  // producing code that diverges from Node's module semantics.
+  // https://github.com/vitejs/vite/issues/19617
+  await expect(
+    ssrTransformSimple(
+      `import { join } from "node:path";\nimport { join } from "node:path";\nexport default join("a", "b")`,
+    ),
+  ).rejects.toThrow(/join.*already been declared/)
+})
+
 test('deps', async () => {
   const result = await ssrTransformSimple(`\
 import a from "a";
